@@ -40,7 +40,7 @@ struct OverlayView: View {
                 actions
                     .padding(.top, 20)
                     .allowsHitTesting(isArmed)
-                Text(meeting.joinURL == nil ? "esc to dismiss" : "return to join  ·  esc to dismiss")
+                Text(hint)
                     .font(.system(size: 13))
                     .foregroundStyle(.tertiary)
             }
@@ -54,6 +54,12 @@ struct OverlayView: View {
             try? await Task.sleep(for: Self.armingDelay)
             isArmed = true
         }
+    }
+
+    private var hint: String {
+        if meeting.joinsOnReturn { return "return to join  ·  esc to dismiss" }
+        if meeting.joinURL != nil { return "invite not accepted: click to join  ·  esc to dismiss" }
+        return "esc to dismiss"
     }
 
     private func calendarChip(_ title: String) -> some View {
@@ -76,6 +82,12 @@ struct OverlayView: View {
             if meeting.attendeeCount > 0 {
                 Label("\(meeting.attendeeCount) people", systemImage: "person.2.fill")
             }
+            if let organizer = meeting.organizer {
+                // Cut in the middle so that a long address can't hide its domain.
+                Label("From \(organizer)", systemImage: "envelope.fill")
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
         }
         .font(.system(size: 20))
         .foregroundStyle(.secondary)
@@ -90,7 +102,7 @@ struct OverlayView: View {
                     Label("Join \(MeetingLink.serviceName(for: url) ?? "call")", systemImage: "video.fill")
                 }
                 .buttonStyle(PillButtonStyle(isPrimary: true))
-                .keyboardShortcut(isArmed ? .defaultAction : nil)
+                .keyboardShortcut(isArmed && meeting.joinsOnReturn ? .defaultAction : nil)
             }
             Button("Snooze 1 min", action: onSnooze)
                 .buttonStyle(PillButtonStyle())

@@ -15,6 +15,10 @@ public struct Meeting: Equatable, Identifiable, Sendable {
     public let isAllDay: Bool
     public let isDeclined: Bool
     public let isCanceled: Bool
+    /// Who sent the invite, or nil for the user's own events. See `organizerLabel(address:name:)`.
+    public let organizer: String?
+    /// Whether this is someone else's invite that the user has not accepted, even tentatively.
+    public let isUnanswered: Bool
 
     public init(
         id: String,
@@ -28,7 +32,9 @@ public struct Meeting: Equatable, Identifiable, Sendable {
         attendeeCount: Int = 0,
         isAllDay: Bool = false,
         isDeclined: Bool = false,
-        isCanceled: Bool = false
+        isCanceled: Bool = false,
+        organizer: String? = nil,
+        isUnanswered: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -42,12 +48,40 @@ public struct Meeting: Equatable, Identifiable, Sendable {
         self.isAllDay = isAllDay
         self.isDeclined = isDeclined
         self.isCanceled = isCanceled
+        self.organizer = organizer
+        self.isUnanswered = isUnanswered
+    }
+
+    /// Whether Return may join. Anyone can send an invite, so an unanswered one takes a deliberate click instead.
+    public var joinsOnReturn: Bool {
+        joinURL != nil && !isUnanswered
     }
 
     /// The location worth showing, or nil when it is empty or just the video link.
     public var displayLocation: String? {
         guard let location, !location.isEmpty, !location.contains("://") else { return nil }
         return location
+    }
+
+    /// Whether an event is an invite still waiting for the user's answer.
+    /// - Parameters:
+    ///   - organizedByUser: nil when the event has no organizer, as for events without attendees.
+    ///   - acceptedByUser: nil when the user is not listed as an attendee, as for invites sent to a group.
+    public static func isUnanswered(organizedByUser: Bool?, acceptedByUser: Bool?) -> Bool {
+        if organizedByUser == true { return false }
+        if let acceptedByUser { return !acceptedByUser }
+        return organizedByUser != nil
+    }
+
+    /// The organizer's email address, or `name` when there is none. The address is preferred because the sender picks
+    /// the name freely. It stays percent-encoded so it can't carry line breaks or invisible characters.
+    public static func organizerLabel(address: URL?, name: String?) -> String? {
+        if let address, address.scheme?.lowercased() == "mailto",
+            let email = URLComponents(url: address, resolvingAgainstBaseURL: false)?.percentEncodedPath, !email.isEmpty
+        {
+            return email
+        }
+        return name.flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// Meetings worth poking about (timed, not declined, not canceled), soonest first.

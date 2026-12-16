@@ -61,6 +61,8 @@ final class CalendarService {
 extension Meeting {
     init(event: EKEvent) {
         let baseID = event.eventIdentifier ?? event.calendarItemIdentifier
+        let organizer = event.organizer
+        let userStatus = event.attendees?.first { $0.isCurrentUser }?.participantStatus
         self.init(
             id: "\(baseID)@\(event.startDate.timeIntervalSince1970)",
             title: event.title ?? "Untitled meeting",
@@ -72,8 +74,15 @@ extension Meeting {
             calendarTitle: event.calendar?.title,
             attendeeCount: event.attendees?.count ?? 0,
             isAllDay: event.isAllDay,
-            isDeclined: event.attendees?.first { $0.isCurrentUser }?.participantStatus == .declined,
-            isCanceled: event.status == .canceled
+            isDeclined: userStatus == .declined,
+            isCanceled: event.status == .canceled,
+            organizer: organizer.flatMap {
+                $0.isCurrentUser ? nil : Meeting.organizerLabel(address: $0.url, name: $0.name)
+            },
+            isUnanswered: Meeting.isUnanswered(
+                organizedByUser: organizer?.isCurrentUser,
+                acceptedByUser: userStatus.map { $0 == .accepted || $0 == .tentative }
+            )
         )
     }
 }
