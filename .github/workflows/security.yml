@@ -17,7 +17,7 @@ concurrency:
 jobs:
   # Static analysis of the Swift code (injection, unsafe URL handling, insecure APIs…).
   codeql:
-    runs-on: macos-26
+    runs-on: macos-26  # Swift 6.3: CodeQL does not support 6.4 yet.
     permissions:
       contents: read
       security-events: write  # upload results to the Security tab
