@@ -12,9 +12,11 @@ extension Meeting {
         startsIn offset: TimeInterval,
         duration: TimeInterval = 1_800,
         location: String? = nil,
+        joinURL: URL? = nil,
         isAllDay: Bool = false,
         isDeclined: Bool = false,
-        isCanceled: Bool = false
+        isCanceled: Bool = false,
+        isUnanswered: Bool = false
     ) -> Meeting {
         Meeting(
             id: id,
@@ -22,9 +24,11 @@ extension Meeting {
             start: t0.addingTimeInterval(offset),
             end: t0.addingTimeInterval(offset + duration),
             location: location,
+            joinURL: joinURL,
             isAllDay: isAllDay,
             isDeclined: isDeclined,
-            isCanceled: isCanceled
+            isCanceled: isCanceled,
+            isUnanswered: isUnanswered
         )
     }
 }
