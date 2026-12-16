@@ -22,7 +22,7 @@ jobs:
   # Runs the repository's code (lint, tests, build), so it gets no write access.
   build:
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-26
+    runs-on: xcode-27
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:

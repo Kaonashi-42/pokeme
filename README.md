@@ -38,13 +38,13 @@ Inspired by [In Your Face](https://www.inyourface.app/).
    System Settings › Privacy & Security.
 5. Allow full calendar access. macOS has no read-only option; PokeMe never changes your events.
 
-Or build it yourself: clone the repository and run `make install` (requires Xcode 16 or later).
+Or build it yourself: clone the repository and run `make install` (requires Xcode 26.6 or later).
 
 Click the hand in the menu bar for today's meetings and settings; **Preview Overlay** shows the alert right away.
 
 ## Development
 
-Requires Xcode 16 or later.
+Requires Xcode 26.6 or later.
 
 | Command           | What it does                                                 |
 | ----------------- | ------------------------------------------------------------ |
