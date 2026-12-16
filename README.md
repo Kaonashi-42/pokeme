@@ -58,7 +58,7 @@ Requires Xcode 26.6 or later.
 | `make icon`       | Regenerate the app icon                                      |
 | `make screenshot` | Regenerate `docs/overlay.png`                                |
 
-CI runs lint and tests with coverage on every push and pull request. Coverage covers the `PokeMeCore` logic; the app
+CI runs lint and tests with coverage on every pull request and push to `main`. Coverage covers the `PokeMeCore` logic; the app
 target is UI and calendar glue.
 
 ### Releasing
