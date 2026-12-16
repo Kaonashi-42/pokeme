@@ -21,7 +21,7 @@ Inspired by [In Your Face](https://www.inyourface.app/).
 
 - Full-screen alert on every display, even over full-screen apps, with a sound and a live countdown.
 - One-click **Join** for Zoom, Google Meet, Teams, Webex, Whereby, FaceTime and Chime links.
-  <kbd>Return</kbd> joins, <kbd>Esc</kbd> dismisses, or snooze for a minute.
+  <kbd>Return</kbd> joins meetings you accepted, <kbd>Esc</kbd> dismisses, or snooze for a minute.
 - Works with every account in Calendar.app (iCloud, Google, Exchange…); pick which calendars to watch.
 - Alert at start, or 1, 2 or 5 minutes before.
 - Skips all-day, declined and canceled meetings.
@@ -29,10 +29,16 @@ Inspired by [In Your Face](https://www.inyourface.app/).
 
 ## Install
 
-1. Download `PokeMe-<version>.zip` from the [latest release](https://github.com/Kaonashi-42/pokeme/releases/latest),
-   unzip it and move PokeMe to Applications. It runs natively on Apple silicon and Intel, macOS 14 or later.
-2. The app is not notarized: on first launch, click **Open Anyway** in System Settings › Privacy & Security.
-3. Allow calendar access.
+1. Download `PokeMe-<version>.zip` from the [latest release](https://github.com/Kaonashi-42/pokeme/releases/latest).
+   It runs natively on Apple silicon and Intel, macOS 14 or later.
+2. Recommended: check that the download was built by this repository, with the [GitHub CLI](https://cli.github.com):
+   `gh attestation verify PokeMe-<version>.zip --repo Kaonashi-42/pokeme`
+3. Unzip it and move PokeMe to Applications.
+4. The app is not notarized, so macOS can't check it for you: on first launch, click **Open Anyway** in
+   System Settings › Privacy & Security.
+5. Allow full calendar access. macOS has no read-only option; PokeMe never changes your events.
+
+Or build it yourself: clone the repository and run `make install` (requires Xcode 16 or later).
 
 Click the hand in the menu bar for today's meetings and settings; **Preview Overlay** shows the alert right away.
 
@@ -65,19 +71,20 @@ tag.
 
 Anyone can send a calendar invite, so event content is treated as untrusted:
 
-- The app runs in the App Sandbox with only calendar access.
-- Only `https` links to known video services can be joined.
+- The app runs in the App Sandbox with only calendar access. It makes no network connections itself: macOS syncs the
+  calendars, and meeting links open in your browser or their default app.
+- Only links to known video services can be joined, always over `https`.
+- Invites you haven't accepted still alert, but joining them takes a click. The overlay shows who sent them.
 - The overlay ignores clicks and keys for 0.8 s after it appears, so typing in another app can't join a call.
 
 CI runs CodeQL on the Swift code and [zizmor](https://docs.zizmor.sh) on the workflows for every pull request, push to
-`main` and weekly; Dependabot keeps the pinned actions up to date.
+`main` and weekly; Dependabot keeps the pinned actions and zizmor up to date.
 
-Releases include a build provenance attestation:
-`gh attestation verify PokeMe-<version>.zip --repo Kaonashi-42/pokeme`.
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Troubleshooting
 
 - **No meetings listed**: give PokeMe full access in System Settings › Privacy & Security › Calendars.
-- **Calendar access asked again after a local rebuild**: builds are ad-hoc signed, so macOS sees each one as a new
-  app.
+- **Calendar access asked again after an update or a local rebuild**: builds are ad-hoc signed, so macOS sees each one
+  as a new app.
 - **Logs**: `log stream --predicate 'subsystem == "com.pokeme.app"'`
