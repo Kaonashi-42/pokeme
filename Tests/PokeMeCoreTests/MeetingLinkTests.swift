@@ -36,6 +36,16 @@ struct MeetingLinkTests {
         #expect(MeetingLink.find(in: [text]) == nil)
     }
 
+    @Test(arguments: [
+        ("http://zoom.us/j/1?pwd=x", "https://zoom.us/j/1?pwd=x"),
+        ("HTTP://zoom.us/j/1", "https://zoom.us/j/1"),
+        ("http://zoom.us:80/j/1", "https://zoom.us/j/1"),
+        ("https://zoom.us/j/1", "https://zoom.us/j/1"),
+    ])
+    func upgradesLinksToHTTPS(text: String, expected: String) {
+        #expect(MeetingLink.find(in: [text])?.absoluteString == expected)
+    }
+
     @Test func ignoresLinksBeyondTheScanLimit() {
         let padding = String(repeating: "x", count: MeetingLink.maxScannedLength)
         #expect(MeetingLink.find(in: [padding, "https://zoom.us/j/1"]) == nil)

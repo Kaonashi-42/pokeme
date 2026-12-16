@@ -21,17 +21,34 @@ public enum MeetingLink {
     /// Event notes come from whoever sent the invite: scanning is capped so a huge note can't burn CPU on every poll.
     static let maxScannedLength = 50_000
 
-    /// Only web links are opened: a calendar invite is untrusted input and could carry other schemes.
-    static let allowedSchemes: Set<String> = ["https", "http"]
-
-    /// The first web link to a known video service found across `texts` (typically the event URL, location and notes).
+    /// The first link to a known video service found across `texts` (typically the event URL, location and notes).
+    /// Always `https`: see `secured(_:)`.
     public static func find(in texts: [String?]) -> URL? {
         guard let detector else { return nil }
         let text = String(texts.compactMap { $0 }.joined(separator: "\n").prefix(maxScannedLength))
         return detector.matches(in: text, range: NSRange(text.startIndex..., in: text))
             .lazy
             .compactMap(\.url)
-            .first { allowedSchemes.contains($0.scheme?.lowercased() ?? "") && serviceName(for: $0) != nil }
+            .filter { serviceName(for: $0) != nil }
+            .compactMap(secured)
+            .first
+    }
+
+    /// `url` over `https`, or nil if it is not a web link: a calendar invite is untrusted input and could carry other
+    /// schemes. Plain `http` links are upgraded rather than rejected, as every known service supports `https`.
+    private static func secured(_ url: URL) -> URL? {
+        switch url.scheme?.lowercased() {
+        case "https":
+            return url
+        case "http":
+            var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            components?.scheme = "https"
+            // An explicit port 80 would break the upgraded link.
+            if components?.port == 80 { components?.port = nil }
+            return components?.url
+        default:
+            return nil
+        }
     }
 
     /// Human-readable service name ("Zoom", "Google Meet"…) or nil if the link is not a known video service.
