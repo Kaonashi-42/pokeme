@@ -57,10 +57,14 @@ public struct Meeting: Equatable, Identifiable, Sendable {
         joinURL != nil && !isUnanswered
     }
 
-    /// The location worth showing, or nil when it is empty or just the video link.
+    /// The location worth showing: without its links, and nil when nothing else is left.
     public var displayLocation: String? {
-        guard let location, !location.isEmpty, !location.contains("://") else { return nil }
-        return location
+        guard let location, !location.isEmpty else { return nil }
+        guard location.contains("://") else { return location }
+        let words = location.split(whereSeparator: \.isWhitespace).filter { !$0.contains("://") }
+        // Drop what separated the link from the rest, as in "Room 4 / https://…".
+        let text = words.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " /|,;:-–—·"))
+        return text.isEmpty ? nil : text
     }
 
     /// Whether an event is an invite still waiting for the user's answer.

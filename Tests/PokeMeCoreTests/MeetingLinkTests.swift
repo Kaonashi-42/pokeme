@@ -87,6 +87,52 @@ struct MeetingLinkTests {
         #expect(MeetingLink.find(in: [padding, "https://zoom.us/j/1"]) == nil)
     }
 
+    @Test func scanLimitCountsCombiningMarks() {
+        // A single `Character`, however long.
+        let padding = "a" + String(repeating: "\u{301}", count: MeetingLink.maxScannedLength)
+        #expect(padding.count == 1)
+        #expect(MeetingLink.find(in: [padding, "https://zoom.us/j/1"]) == nil)
+    }
+
+    @Test(arguments: [
+        ("https://support.zoom.us/hc/en-us then https://us02web.zoom.us/j/123", "https://us02web.zoom.us/j/123"),
+        ("https://meet.google.com and https://meet.google.com/abc-defg-hij", "https://meet.google.com/abc-defg-hij"),
+        (
+            "https://teams.microsoft.com/downloads https://teams.microsoft.com/l/meetup-join/abc",
+            "https://teams.microsoft.com/l/meetup-join/abc"
+        ),
+        (
+            "https://help.webex.com/en-us https://acme.webex.com/acme/j.php?MTID=m",
+            "https://acme.webex.com/acme/j.php?MTID=m"
+        ),
+        // No link looks like a call: better the first one than none.
+        ("https://zoom.us/new-kind/1 https://zoom.us/pricing", "https://zoom.us/new-kind/1"),
+    ])
+    func prefersCallsOverOtherPages(text: String, expected: String) {
+        #expect(MeetingLink.find(in: [text])?.absoluteString == expected)
+    }
+
+    @Test(
+        arguments: [
+            (
+                "https%3A%2F%2Fteams.microsoft.com%2Fl%2Fmeetup-join%2F19%253ameeting_a%2F0&data=05",
+                "https://teams.microsoft.com/l/meetup-join/19%3ameeting_a/0"
+            ),
+            ("http%3A%2F%2Fzoom.us%2Fj%2F1", "https://zoom.us/j/1"),
+            ("https%3A%2F%2Fevil.example%2Fzoom.us%2Fj%2F1", nil),
+            ("file%3A%2F%2Fzoom.us%2Fj%2F1", nil),
+            ("", nil),
+        ] as [(String, String?)])
+    func unwrapsOutlookSafeLinks(original: String, expected: String?) {
+        let link = "https://eur01.safelinks.protection.outlook.com/?url=\(original)"
+        #expect(MeetingLink.find(in: ["Join: <\(link)>"])?.absoluteString == expected)
+    }
+
+    @Test func ignoresSafeLinksLookalikes() {
+        let link = "https://safelinks.protection.outlook.com.evil.example/?url=https%3A%2F%2Fzoom.us%2Fj%2F1"
+        #expect(MeetingLink.find(in: [link]) == nil)
+    }
+
     @Test func returnsNilWithNoFields() {
         #expect(MeetingLink.find(in: []) == nil)
         #expect(MeetingLink.find(in: [nil, nil]) == nil)
