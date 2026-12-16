@@ -1,4 +1,4 @@
-# Keeps the SHA-pinned GitHub Actions up to date with security fixes.
+# Keeps the SHA-pinned GitHub Actions and the zizmor version used in CI up to date with security fixes.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -8,3 +8,7 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /.github/zizmor
+    schedule:
+      interval: weekly
