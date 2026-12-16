@@ -11,9 +11,7 @@ on:
         default: patch
 
 permissions:
-  contents: write       # create the tag and the release
-  id-token: write       # sign the build provenance attestation
-  attestations: write   # store it
+  contents: read
 
 # Never run two releases at once: both would compute the same next version.
 concurrency:
@@ -21,9 +19,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  # Runs the repository's code (lint, tests, build), so it gets no write access.
+  build:
     if: github.ref == 'refs/heads/main'
     runs-on: macos-26
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -79,6 +80,30 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: make package VERSION="$VERSION"
 
+      - name: Hand over to the publish job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release
+          path: |
+            PokeMe-*.zip
+            PokeMe-*.zip.sha256
+            release-notes.md
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job with write access: it publishes what `build` produced and runs no code from the repository.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # create the tag and the release
+      id-token: write       # sign the build provenance attestation
+      attestations: write   # store it
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release
+
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
@@ -87,7 +112,8 @@ jobs:
       - name: Tag and publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
+          GH_REPO: ${{ github.repository }}  # there is no checkout to infer it from
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           gh release create "v$VERSION" "PokeMe-$VERSION.zip" "PokeMe-$VERSION.zip.sha256" \
             --target "$GITHUB_SHA" \
