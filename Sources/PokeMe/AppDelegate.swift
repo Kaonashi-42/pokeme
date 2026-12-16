@@ -11,8 +11,7 @@ extension Logger {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let pollInterval: TimeInterval = 10
     private static let snoozeDuration: TimeInterval = 60
-    /// How long after its start a meeting still gets poked: covers waking from sleep and meetings that were queued
-    /// behind another overlay.
+    /// How long after its start a meeting still gets poked: covers waking from sleep.
     private static let gracePeriod: TimeInterval = 300
     /// Always look at least this far ahead, so meetings just after midnight still alert late in the evening.
     private static let minimumLookAhead: TimeInterval = 3_600
@@ -21,8 +20,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let calendar = CalendarService()
     private let overlay = OverlayController()
     private var scheduler = AlertScheduler(leadTime: 0, gracePeriod: gracePeriod)
-    /// Snoozed meetings and when to show them again. Handled by `tick()` so they never replace a visible overlay.
-    private var snoozed: [(meeting: Meeting, until: Date)] = []
+    /// The sample meeting, once snoozed: it is not in the calendar, so `tick()` has to add it.
+    private var snoozedPreview: Meeting?
     private var statusMenu: StatusMenuController?
     private var timer: Timer?
 
@@ -73,13 +72,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let now = Date.now
         let meetings = upcomingMeetings(at: now)
         scheduler.leadTime = TimeInterval(settings.leadMinutes * 60)
-        // One overlay at a time: back-to-back meetings wait until the current one is dismissed.
-        if !overlay.isVisible {
-            if let index = snoozed.firstIndex(where: { $0.until <= now }) {
-                present(snoozed.remove(at: index).meeting)
-            } else if let meeting = scheduler.nextAlert(in: meetings, at: now) {
-                present(meeting)
-            }
+        // One overlay at a time: back-to-back and snoozed meetings wait until the current one is dismissed.
+        let candidates = meetings + [snoozedPreview].compactMap { $0 }
+        if let meeting = scheduler.nextAlert(in: candidates, at: now, isShowingAlert: overlay.isVisible) {
+            present(meeting)
         }
         statusMenu?.setNextMeeting(
             Format.statusTitle(for: meetings.first { $0.start > now }, now: now, maxTitleLength: 60))
@@ -88,7 +84,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func present(_ meeting: Meeting) {
         Logger.app.info("Poking for meeting starting at \(meeting.start, privacy: .public)")
         overlay.present(meeting, color: calendar.color(forCalendarID: meeting.calendarID)) { [weak self] in
-            self?.snoozed.append((meeting, Date.now.addingTimeInterval(Self.snoozeDuration)))
+            if meeting.isPreview { self?.snoozedPreview = meeting }
+            self?.scheduler.snooze(meeting, until: .now.addingTimeInterval(Self.snoozeDuration))
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(Self.snoozeDuration))
                 self?.tick()
