@@ -171,10 +171,14 @@ private final class ActionMenuItem: NSMenuItem {
 }
 
 extension Meeting {
+    private static let previewIDPrefix = "preview-"
+
+    var isPreview: Bool { id.hasPrefix(Self.previewIDPrefix) }
+
     /// A fake meeting starting in a minute, for "Preview Overlay".
     static var preview: Meeting {
         Meeting(
-            id: "preview-\(UUID().uuidString)",
+            id: previewIDPrefix + UUID().uuidString,
             title: "Weekly design review",
             start: .now.addingTimeInterval(60),
             end: .now.addingTimeInterval(1_860),
