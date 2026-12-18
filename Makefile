@@ -1,7 +1,10 @@
 APP := PokeMe.app
 LINT_PATHS := Package.swift Sources Tests scripts
-# Override on release builds, e.g. `make package VERSION=1.2.0`.
-VERSION ?= $(shell /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)
+# Release builds pass the version, e.g. `make package VERSION=1.2.0`. Local builds take the last release tag, and their
+# build number (shown in About PokeMe) names the exact commit, e.g. 0.0.4-33-gbe068c2, plus -dirty with local changes.
+DESCRIBE := $(shell git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null | sed 's/^v//')
+VERSION ?= $(or $(firstword $(subst -, ,$(DESCRIBE))),$(shell /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist))
+BUILD := $(if $(filter command line,$(origin VERSION)),$(VERSION),$(or $(DESCRIBE),$(VERSION)))
 ZIP := PokeMe-$(VERSION).zip
 # Universal binary so the release runs on both Apple silicon and Intel Macs.
 SWIFT_BUILD := swift build -c release --arch arm64 --arch x86_64
@@ -21,7 +24,7 @@ app: build
 	cp Resources/AppIcon.icns $(APP)/Contents/Resources/
 	/usr/libexec/PlistBuddy \
 		-c "Set :CFBundleShortVersionString $(VERSION)" \
-		-c "Set :CFBundleVersion $(VERSION)" \
+		-c "Set :CFBundleVersion $(BUILD)" \
 		$(APP)/Contents/Info.plist
 	cp "$$($(SWIFT_BUILD) --show-bin-path)/PokeMe" $(APP)/Contents/MacOS/PokeMe
 	codesign --force --options runtime --entitlements PokeMe.entitlements --sign - $(APP)
