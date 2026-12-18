@@ -6,10 +6,20 @@ import SwiftUI
 @MainActor
 final class OverlayController {
     private var windows: [NSWindow] = []
+    /// The card on screen, kept to re-cover the displays when they change while it is up.
+    private var view: OverlayView?
     /// Called after the user closes the overlay (join, snooze or dismiss).
     var onDismiss: (() -> Void)?
 
     var isVisible: Bool { !windows.isEmpty }
+
+    init() {
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.coverScreens() }
+        }
+    }
 
     func present(_ meeting: Meeting, color: NSColor, onSnooze: @escaping () -> Void) {
         closeWindows()
@@ -28,6 +38,14 @@ final class OverlayController {
             },
             onDismiss: { [weak self] in self?.dismiss() }
         )
+        self.view = view
+        coverScreens()
+    }
+
+    /// One window per display, so a display plugged in or out while the overlay is up is covered too.
+    private func coverScreens() {
+        guard let view else { return }
+        for window in windows { window.orderOut(nil) }
         windows = NSScreen.screens.map { makeWindow(on: $0, view: view) }
         // NSScreen.screens[0] is the display with the menu bar: give it keyboard focus for Return / Esc.
         windows.first?.makeKey()
@@ -44,6 +62,7 @@ final class OverlayController {
     private func closeWindows() {
         for window in windows { window.orderOut(nil) }
         windows = []
+        view = nil
     }
 
     private func makeWindow(on screen: NSScreen, view: OverlayView) -> NSWindow {
