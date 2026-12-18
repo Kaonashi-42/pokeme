@@ -41,6 +41,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     /// The menu bar shows only the icon to save space; the next meeting is available on hover.
     func setNextMeeting(_ description: String) {
+        guard calendar.isAuthorized else {
+            statusItem.button?.toolTip = "PokeMe: needs calendar access"
+            return
+        }
         statusItem.button?.toolTip = description.isEmpty ? "PokeMe: no more meetings today" : "Next: \(description)"
     }
 
@@ -61,11 +65,12 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             menu.addItem(submenu("Calendars", calendarsMenu()))
         }
         menu.addItem(ActionMenuItem("Preview Overlay") { [onShow] in onShow(.preview) })
-        menu.addItem(
-            ActionMenuItem("Launch at Login", checked: SMAppService.mainApp.status == .enabled) {
-                Self.toggleLaunchAtLogin()
-            }
-        )
+        let launchAtLogin = ActionMenuItem("Launch at Login", checked: SMAppService.mainApp.status == .enabled) {
+            Self.toggleLaunchAtLogin()
+        }
+        // Registered but blocked in System Settings: shown as mixed, and a click opens Login Items to approve it.
+        if SMAppService.mainApp.status == .requiresApproval { launchAtLogin.state = .mixed }
+        menu.addItem(launchAtLogin)
         menu.addItem(.separator())
         menu.addItem(ActionMenuItem("Quit PokeMe") { NSApp.terminate(nil) })
     }
@@ -138,10 +143,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     private static func toggleLaunchAtLogin() {
         let service = SMAppService.mainApp
         do {
-            if service.status == .enabled {
-                try service.unregister()
-            } else {
-                try service.register()
+            switch service.status {
+            case .enabled: try service.unregister()
+            case .requiresApproval: SMAppService.openSystemSettingsLoginItems()
+            default: try service.register()
             }
         } catch {
             Logger.app.error("Launch at login toggle failed: \(error.localizedDescription, privacy: .public)")
