@@ -48,3 +48,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}  # enables the online audits (known-vulnerable and impostor actions)
         # The version lives in a requirements file so Dependabot can update it.
         run: pipx run --spec "$(cat .github/zizmor/requirements.txt)" zizmor --format github .github/workflows
+
+  # Secrets committed anywhere in the history (tokens, keys, passwords). GitHub secret scanning only knows provider
+  # formats; betterleaks also catches generic and high-entropy secrets.
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # scan every commit, not just the tip
+          persist-credentials: false
+      - name: betterleaks
+        # The version lives in a requirements file so Dependabot can update it. Validation stays off: a finding must
+        # never be sent anywhere, not even to its provider's API.
+        run: >-
+          pipx run --spec "$(cat .github/betterleaks/requirements.txt)" betterleaks git
+          --redact --no-banner --no-color --validate=false --analyze=false .

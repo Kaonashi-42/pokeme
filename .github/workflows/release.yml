@@ -95,6 +95,8 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    # Waits for approval in the `release` environment (main only), so a dispatch alone can't publish.
+    environment: release
     permissions:
       contents: write       # create the tag and the release
       id-token: write       # sign the build provenance attestation

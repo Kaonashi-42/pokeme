@@ -81,7 +81,19 @@ public struct Meeting: Equatable, Identifiable, Sendable {
         {
             return email
         }
-        return name.flatMap { $0.isEmpty ? nil : $0 }
+        return name.map(displayText).flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// `text` from an invite, safe to show: bidirectional overrides and isolates (which can make "moc.live" read as
+    /// "evil.com") are dropped, and control characters such as line breaks become spaces. Joiners stay, for emoji.
+    public static func displayText(_ text: String) -> String {
+        let scalars = text.unicodeScalars.compactMap { scalar -> Unicode.Scalar? in
+            switch scalar.value {
+            case 0x200E, 0x200F, 0x061C, 0x202A...0x202E, 0x2066...0x2069: nil
+            default: scalar.properties.generalCategory == .control ? " " : scalar
+            }
+        }
+        return String(String.UnicodeScalarView(scalars)).trimmingCharacters(in: .whitespaces)
     }
 
     /// Meetings worth poking about (timed, not declined, not canceled), soonest first.
