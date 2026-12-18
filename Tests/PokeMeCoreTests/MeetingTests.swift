@@ -63,9 +63,24 @@ struct MeetingTests {
             ("/principals/123", "Bob", "Bob"),
             (nil, "Bob", "Bob"),
             (nil, "", nil),
+            (nil, "\u{202E}moc.live", "moc.live"),
+            (nil, "\u{2067}", nil),
             (nil, nil, nil),
         ] as [(String?, String?, String?)])
     func organizerLabel(address: String?, name: String?, expected: String?) {
         #expect(Meeting.organizerLabel(address: address.flatMap(URL.init(string:)), name: name) == expected)
+    }
+
+    @Test(arguments: [
+        ("Standup", "Standup"),
+        ("Pay \u{202E}fdp.exe", "Pay fdp.exe"),
+        ("\u{2066}a\u{2069}\u{200F}b\u{061C}", "ab"),
+        ("Line one\nLine two\t!", "Line one Line two !"),
+        ("\u{0}\u{7F}", ""),
+        ("👩‍💻 Review", "👩‍💻 Review"),
+        ("مرحبا", "مرحبا"),
+    ])
+    func displayText(raw: String, expected: String) {
+        #expect(Meeting.displayText(raw) == expected)
     }
 }

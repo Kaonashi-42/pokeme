@@ -25,6 +25,9 @@ app: build
 		$(APP)/Contents/Info.plist
 	cp "$$($(SWIFT_BUILD) --show-bin-path)/PokeMe" $(APP)/Contents/MacOS/PokeMe
 	codesign --force --options runtime --entitlements PokeMe.entitlements --sign - $(APP)
+	@# Calendar invites are untrusted input: refuse a bundle that lost the sandbox or the hardened runtime.
+	codesign --display --entitlements - --xml $(APP) | grep -q com.apple.security.app-sandbox
+	codesign --display --verbose $(APP) 2>&1 | grep -q 'flags=.*runtime'
 
 # Regenerate Resources/AppIcon.icns from scripts/make-icon.swift (the .icns is committed, so builds don't need this).
 icon:

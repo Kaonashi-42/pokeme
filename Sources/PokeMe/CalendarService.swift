@@ -65,10 +65,10 @@ extension Meeting {
         let userStatus = event.attendees?.first { $0.isCurrentUser }?.participantStatus
         self.init(
             id: "\(baseID)@\(event.startDate.timeIntervalSince1970)",
-            title: event.title ?? "Untitled meeting",
+            title: event.title.map(Meeting.displayText).flatMap { $0.isEmpty ? nil : $0 } ?? "Untitled meeting",
             start: event.startDate,
             end: event.endDate,
-            location: event.location,
+            location: event.location.map(Meeting.displayText),
             joinURL: MeetingLink.find(in: [event.url?.absoluteString, event.location, event.notes]),
             calendarID: event.calendar?.calendarIdentifier,
             calendarTitle: event.calendar?.title,
