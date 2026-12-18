@@ -41,6 +41,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     /// The menu bar shows only the icon to save space; the next meeting is available on hover.
     func setNextMeeting(_ description: String) {
+        guard calendar.isAuthorized else {
+            statusItem.button?.toolTip = "PokeMe: needs calendar access"
+            return
+        }
         statusItem.button?.toolTip = description.isEmpty ? "PokeMe: no more meetings today" : "Next: \(description)"
     }
 
