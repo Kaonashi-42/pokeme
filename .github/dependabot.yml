@@ -1,4 +1,4 @@
-# Keeps the SHA-pinned GitHub Actions and the zizmor version used in CI up to date with security fixes.
+# Keeps the SHA-pinned GitHub Actions and the zizmor and betterleaks versions used in CI up to date with security fixes.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -10,5 +10,9 @@ updates:
         patterns: ["*"]
   - package-ecosystem: pip
     directory: /.github/zizmor
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /.github/betterleaks
     schedule:
       interval: weekly
