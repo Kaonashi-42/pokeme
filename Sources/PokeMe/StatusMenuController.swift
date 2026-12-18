@@ -72,6 +72,13 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         if SMAppService.mainApp.status == .requiresApproval { launchAtLogin.state = .mixed }
         menu.addItem(launchAtLogin)
         menu.addItem(.separator())
+        menu.addItem(
+            ActionMenuItem("About PokeMe") {
+                // Menu bar apps stay in the background: bring the panel forward with the app.
+                NSApp.activate(ignoringOtherApps: true)
+                NSApp.orderFrontStandardAboutPanel(nil)
+            }
+        )
         menu.addItem(ActionMenuItem("Quit PokeMe") { NSApp.terminate(nil) })
     }
 
