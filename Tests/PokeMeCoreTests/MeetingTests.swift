@@ -19,6 +19,10 @@ struct MeetingTests {
         arguments: [
             ("Room 4", "Room 4"),
             ("https://zoom.us/j/1", nil),
+            ("Room 4 / https://zoom.us/j/1", "Room 4"),
+            ("https://zoom.us/j/1; Room 4 (2nd floor)", "Room 4 (2nd floor)"),
+            ("Room 4\n<https://zoom.us/j/1>", "Room 4"),
+            ("https://zoom.us/j/1 | https://meet.google.com/x", nil),
             ("", nil),
         ] as [(String, String?)])
     func displayLocation(location: String, expected: String?) {
